@@ -5,6 +5,7 @@
 import * as vscode from 'vscode'
 import { createProjectTerminal, sendToTerminal } from './workspace/ProjectTerminal'
 import * as fs from 'fs'
+import * as os from 'os'
 import * as path from 'path'
 import { execFileAsync } from './util/ProjectProcess'
 
@@ -140,6 +141,7 @@ import { ExternalMcpBridge } from './mcp/external/ExternalMcpBridge'
 import { vscodeApprovalPort } from './mcp/external/VsCodeApproval'
 import { RAILSFORGE_TOOLS } from './mcp/tools/definitions'
 import { EditorProviderDeps, currentEditorPlan, registerEditorExternalProvider } from './mcp/external/EditorProvider'
+import { editorHostEnvironment } from './mcp/external/ServerEnvironment'
 import { diffLines, filterFixHunks, applyHunks } from './patch/LineDiff'
 import { checkRubySyntax, rubySyntaxError } from './util/RubySyntax'
 import { handleWorkspaceAutoOptimization, optimizeRailsWorkspace } from './workspace/WorkspaceOptimizer'
@@ -180,7 +182,8 @@ export interface RailsForgeTestApi {
   /** Starts (or joins) the AST index for `root` and resolves with its settled status. */
   startAstIndex(root: string): Promise<string>
   /** The definitions the editor's own agent would be offered now (the policy in EditorDefinitions.ts). */
-  editorExternalDefinitions(): { label: string; command: string; cwd: string }[]
+  /** `pathEntries` is the PATH the definition carries, split into entries. Its other `env` values are not exposed. */
+  editorExternalDefinitions(): { label: string; command: string; cwd: string; pathEntries: string[] }[]
   /** Development and test runs only, never a packaged install: shows the approval prompt and resolves with the answer. Runs nothing. */
   requestApprovalForTest?(request: ApprovalRequest, signal?: AbortSignal): Promise<ApprovalAnswer>
   /** Development and test runs only: how many approval prompts are on screen now. */
@@ -369,6 +372,7 @@ export function activate(context: vscode.ExtensionContext): RailsForgeTestApi {
     roots: () => workspaceRoots(),
     isTrusted: () => isWorkspaceTrusted(),
     hostVersion: vscode.version,
+    host: () => editorHostEnvironment(process.env.PATH, os.homedir(), process.platform),
     log: message => Logger.warn(message),
   }
   registerEditorExternalProvider(context, editorDeps)
@@ -1278,7 +1282,12 @@ export function activate(context: vscode.ExtensionContext): RailsForgeTestApi {
     },
     getAstIndexStatuses: () => Object.fromEntries(persistentIndexes.roots().map(r => [r, persistentIndexes.state(r).status])),
     startAstIndex: async root => (await persistentIndexes.ensure(root)).status,
-    editorExternalDefinitions: () => currentEditorPlan(editorDeps).definitions.map(d => ({ label: d.label, command: d.command, cwd: d.cwd })),
+    editorExternalDefinitions: () => currentEditorPlan(editorDeps).definitions.map(d => ({
+      label: d.label,
+      command: d.command,
+      cwd: d.cwd,
+      pathEntries: (d.env.PATH ?? '').split(':').filter(Boolean),
+    })),
     // Not in a packaged install. The prompt grants nothing by itself: the caller only learns the answer.
     ...(context.extensionMode !== vscode.ExtensionMode.Production
       ? {

@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Fixed
-- **External MCP servers can find the Ruby tools they start.** A VS Code started from the desktop often has a PATH without `~/.local/bin`, `~/.rbenv/shims` and the other directories where version-managed Ruby tools install. A server such as Rails Flow Explorer then failed with `spawn rails-ai-context ENOENT`. Those directories are now appended to the server's PATH, after the host's own entries. A PATH set in the server's `env` is used as written.
+- **External MCP servers can find the Ruby tools they start.** A VS Code started from the desktop often has a PATH without `~/.local/bin`, `~/.rbenv/shims` and the other directories where version-managed Ruby tools install. A server such as Rails Flow Explorer then failed with `spawn rails-ai-context ENOENT`. Those directories are now appended to the server's PATH, after the host's own entries, for RailsForge's own agent and for servers offered to the editor's agent (`exposeToEditor`). A PATH set in the server's `env` is used as written.
 - **`pnpm test` passes on a fresh checkout.** `McpInterop` read `dist/skills`, which only `pnpm compile` builds. The suite builds the bundle when it is missing.
 
 ### Added

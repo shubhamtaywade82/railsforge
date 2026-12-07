@@ -56,7 +56,7 @@ An entry with any problem is left out and reported in the test command. An unkno
 - **Project root.** Each server starts with the project root as its working directory. In a multi-root workspace, each project gets its own process.
 - **Started on demand.** A server starts the first time the agent may use one, not at activation. A server that fails or exits is not retried for 30 seconds. Connecting and listing time out after 15 seconds; a single call times out after 60 seconds.
 - **Clean environment.** The process gets the usual system variables plus only your `env` values, not the extension host's full environment.
-- **Ruby bin directories on PATH.** A VS Code started from the desktop often has no `~/.local/bin`, `~/.rbenv/shims` or `/usr/local/bin` on its PATH, so a server cannot start a tool such as `rails-ai-context` by name. Those directories are appended after the host's PATH, never put first, so a system tool of the same name still wins. A PATH you set in `env` replaces this. Windows is not changed.
+- **Ruby bin directories on PATH.** A VS Code started from the desktop often has no `~/.local/bin`, `~/.rbenv/shims` or `/usr/local/bin` on its PATH, so a server cannot start a tool such as `rails-ai-context` by name. Those directories are appended after the host's PATH, never put first, so a system tool of the same name still wins. This applies to RailsForge's own agent and to servers offered to the editor's agent. A PATH you set in `env` replaces it. Windows is not changed.
 - **Audited.** Every call RailsForge's own agent makes is written to `.railsforge/mcp/audit.jsonl` with the tool name, its risk, whether it was approved, and the **argument names**, never the values. The editor path below is not audited by RailsForge.
 - **Output.** Only text content reaches the agent. Images and other content are named as omitted. Long results are clipped as the agent's other tools are.
 
@@ -118,8 +118,8 @@ Replace `/absolute/path/to/node` with your Node.js 24 binary (`command -v node`,
 - **Timeout order.** RailsForge stops a call after 60 seconds, and Rails Flow Explorer's own `rails-ai-context` limit defaults to 60 seconds too. At 45 seconds, Rails Flow Explorer returns its own error first. Otherwise RailsForge stops the process, and the server is not retried for 30 seconds.
 - **Risk.** `rails-ai-context` tries to boot the application, which runs the application's code, as `rails runner` does. `R2` therefore means no prompt in a trusted workspace. Change a tool to `R3` to approve each call.
 - **Repository.** Rails Flow Explorer registers the working directory when it contains `config/routes.rb`. Otherwise `rfe_list_repositories` is empty, and the other tools have no repository to answer for.
-- **PATH.** RailsForge appends the Ruby bin directories (see Rules). If `rails-ai-context` is somewhere else, set `env.PATH` to a PATH that includes it. The editor path below does not get those directories.
-- **Keep `exposeToEditor` unset.** The editor path applies no `allowTools`, and RailsForge does not audit it.
+- **PATH.** RailsForge appends the Ruby bin directories (see Rules). If `rails-ai-context` is somewhere else, set `env.PATH` to a PATH that includes it.
+- **Keep `exposeToEditor` unset.** The editor path applies no `allowTools`, so every tool this server has would reach the editor's agent, including `rfe_refresh_graph`. RailsForge does not audit that path.
 
 Verified on Linux with Node.js 24.22.3, `rfe-mcp` 0.1.0 (Rails Flow Explorer commit `3f6570c`, run from its build output) and `rails-ai-context` 5.39.1. The server started in the project root and offered the eleven tools. `rfe_health` returned `ok` with `rails-ai-context` reachable, and a feature search returned evidence-backed matches. With a PATH of `/usr/bin:/bin`, `rails-ai-context` was found only through the Ruby bin directories described above.
 
@@ -145,6 +145,8 @@ This path has different guarantees, and you should accept them knowingly:
 - **Trusted workspaces only.** Nothing is offered in a Restricted Mode workspace.
 - **User settings only**, as for RailsForge's own agent. A repository cannot offer a server to the editor through its settings.
 - **Needs VS Code 1.105 or later.** Earlier versions cannot set a server's working directory, so RailsForge offers none of its servers to the editor there, and logs the reason. The version gate was checked against VS Code's shipped bundles. The extension API cannot ask a host at runtime whether it honours the directory.
+- **The PATH is the one RailsForge's agent gets.** The definition carries the host PATH with the Ruby bin directories appended, as described in Rules. Other host variables are not copied.
+- **A change to `env` does not prompt a refresh.** The definition's `version` covers the command, the arguments and the project, not the environment. After you change `env`, reload the window so the editor starts the server with the new values.
 
 A server can be offered both ways. Then two processes run for it: one for RailsForge's own agent and one started by the editor.
 

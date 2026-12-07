@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import * as path from 'path'
-import { serverEnvironment } from '../src/mcp/external/ServerEnvironment'
+import { editorHostEnvironment, serverEnvironment } from '../src/mcp/external/ServerEnvironment'
 
 const HOME = '/home/user'
 const HOST_PATH = '/usr/bin:/bin'
@@ -67,5 +67,16 @@ describe('serverEnvironment: the PATH a server starts with', () => {
     const base2 = { PATH: HOST_PATH }
     serverEnvironment({ base: base2, configured: {}, home: HOME, platform: 'linux' })
     expect(base2).toEqual({ PATH: HOST_PATH })
+  })
+})
+
+describe('editorHostEnvironment: what an editor definition takes from the host', () => {
+  it('passes on the host PATH only, so no other host variable is copied', () => {
+    const host = editorHostEnvironment('/usr/bin:/bin', HOME, 'linux')
+    expect(host).toEqual({ base: { PATH: '/usr/bin:/bin' }, home: HOME, platform: 'linux' })
+  })
+
+  it('passes on no PATH when the host has none, and still reports the home directory', () => {
+    expect(editorHostEnvironment(undefined, HOME, 'linux')).toEqual({ base: {}, home: HOME, platform: 'linux' })
   })
 })

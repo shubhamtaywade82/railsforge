@@ -6,7 +6,8 @@
  * The directories below are therefore appended to the host PATH. They are appended, never put first, so a system tool
  * of the same name still wins. They are the directories RubyCommand already checks.
  *
- * A PATH the user sets in `env` replaces this entirely. Windows is left unchanged, because these are POSIX locations.
+ * The same applies to RailsForge's own agent and to servers offered to the editor's agent (exposeToEditor). A PATH the
+ * user sets in `env` replaces this entirely. Windows is left unchanged, because these are POSIX locations.
  *
  * vscode-free.
  */
@@ -25,6 +26,17 @@ export interface ServerEnvironmentInput {
   configured: Readonly<Record<string, string>>
   home: string | undefined
   platform: string
+}
+
+/** What the host contributes to a server's environment, before the user's `env` values are applied. */
+export type HostEnvironment = Omit<ServerEnvironmentInput, 'configured'>
+
+/**
+ * The host contribution for an editor definition. Only the PATH is passed on: a definition does not copy the
+ * extension host's environment, and the editor's own variables are not repeated here.
+ */
+export function editorHostEnvironment(hostPath: string | undefined, home: string | undefined, platform: string): HostEnvironment {
+  return { base: hostPath === undefined ? {} : { PATH: hostPath }, home, platform }
 }
 
 /** The full environment for one server process. Pure: nothing is read from the host here. */

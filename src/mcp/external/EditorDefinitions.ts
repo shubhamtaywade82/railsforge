@@ -6,6 +6,7 @@
  *   - Only servers the user enabled with `exposeToEditor: true` are offered. Nothing else reaches the editor.
  *   - Nothing is offered in an untrusted workspace.
  *   - Each project gets its own definition, with the project as its working directory.
+ *   - The definition's PATH is the one RailsForge's own agent gets (ServerEnvironment.ts), so the Ruby tools resolve.
  *
  * What this path does not do: the editor does not apply `allowTools`, and it does not write RailsForge's audit trail.
  * Those guarantees hold only for RailsForge's own agent (ExternalServerManager). docs/external-mcp-servers.md says so.
@@ -20,6 +21,7 @@
 
 import { createHash } from 'crypto'
 import type { ExternalServerSpec } from './ExternalServerConfig'
+import { HostEnvironment, serverEnvironment } from './ServerEnvironment'
 
 /** The first VS Code version whose MCP definitions honour `cwd`. See the module comment for how it was verified. */
 export const EDITOR_CWD_MIN_VERSION: readonly [number, number, number] = [1, 105, 0]
@@ -42,6 +44,8 @@ export interface EditorPlanInput {
   trusted: boolean
   /** The host's version string, for example "1.146.0" or "1.105.0-insider". */
   hostVersion: string
+  /** The host's PATH and home directory, so the editor's server finds the same Ruby tools RailsForge's agent does. */
+  host: HostEnvironment
 }
 
 export interface EditorPlan {
@@ -82,7 +86,7 @@ export function planEditorDefinitions(input: EditorPlanInput): EditorPlan {
         label: multiRoot ? `${server.id} (${folder})` : server.id,
         command: server.command,
         args: [...server.args],
-        env: { ...server.env },
+        env: serverEnvironment({ ...input.host, configured: server.env }),
         cwd: root,
         version: hash(JSON.stringify([server.command, server.args, root])).slice(0, 16),
       })
