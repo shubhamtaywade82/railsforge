@@ -3,7 +3,7 @@ import * as path from 'path'
 import * as vscode from 'vscode'
 
 interface RailsForgeTestApi {
-  editorExternalDefinitions(): { label: string; command: string; cwd: string }[]
+  editorExternalDefinitions(): { label: string; command: string; cwd: string; pathEntries: string[] }[]
 }
 
 const EXTENSION_ID = 'ShubhamTaywade.railsforge'
@@ -83,6 +83,14 @@ describe('external servers offered to the editor\'s own agent, in a real Extensi
         { label: 'ask-ruby (rails_b)', command: 'node', cwd: folder('rails_b') },
       ],
     )
+    // The definition the real host receives carries the host PATH first, then the Ruby bin directories (ServerEnvironment.ts).
+    if (process.platform !== 'win32') {
+      const hostEntries = (process.env.PATH ?? '').split(':').filter(Boolean)
+      for (const d of definitions) {
+        assert.deepStrictEqual(d.pathEntries.slice(0, hostEntries.length), hostEntries, `${d.label}: host PATH is not first`)
+        assert.ok(d.pathEntries.includes('/usr/local/bin'), `${d.label}: the Ruby bin directories are missing from PATH`)
+      }
+    }
   })
 
   it('offers nothing to the editor on a host without the definition API or without cwd support (below 1.105)', async function () {

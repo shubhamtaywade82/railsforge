@@ -36,9 +36,9 @@ describe('external stdio MCP server, end to end', () => {
       command: process.execPath,
       args: [FIXTURE],
       env: { RF_FIXTURE_VALUE: 'from-configuration' },
-      allowTools: ['echo', 'env', 'fail', 'exit_now', 'picture'],
+      allowTools: ['echo', 'env', 'path', 'fail', 'exit_now', 'picture'],
       // The fixture's tools are declared low-risk here, so these tests exercise the transport and not approval.
-      toolRisk: { echo: 'R2', env: 'R2', fail: 'R2', exit_now: 'R2', picture: 'R2' },
+      toolRisk: { echo: 'R2', env: 'R2', path: 'R2', fail: 'R2', exit_now: 'R2', picture: 'R2' },
     }])
     expect(problems).toEqual([])
     bridge.reconfigure(servers)
@@ -51,7 +51,7 @@ describe('external stdio MCP server, end to end', () => {
 
   it('starts the server, lists its tools, and offers only the allowed ones', async () => {
     const tools = await manager.toolsFor(root, true)
-    expect(tools.map(t => t.exposedName).sort()).toEqual(['echo__echo', 'echo__env', 'echo__exit_now', 'echo__fail', 'echo__picture'])
+    expect(tools.map(t => t.exposedName).sort()).toEqual(['echo__echo', 'echo__env', 'echo__exit_now', 'echo__fail', 'echo__path', 'echo__picture'])
     expect(tools.map(t => t.remoteName)).not.toContain('write_file')
   }, 30_000)
 
@@ -64,6 +64,14 @@ describe('external stdio MCP server, end to end', () => {
     const [env] = (await bridge.loopToolsFor(root)).filter(t => t.name === 'echo__env')
     await expect(env.run({})).resolves.toBe('from-configuration')
   }, 30_000)
+
+  it.skipIf(process.platform === 'win32')('starts the server with the host PATH first and the user bin directories after it', async () => {
+    const [pathTool] = (await bridge.loopToolsFor(root)).filter(t => t.name === 'echo__path')
+    const entries = (await pathTool.run({})).split(':').filter(Boolean)
+    const hostEntries = (process.env.PATH ?? '').split(':').filter(Boolean)
+    expect(entries.slice(0, hostEntries.length)).toEqual(hostEntries)
+    expect(entries).toContain('/usr/local/bin')
+  })
 
   it('turns a server-reported error into a failed call, without exposing the server internals', async () => {
     const [fail] = (await bridge.loopToolsFor(root)).filter(t => t.name === 'echo__fail')

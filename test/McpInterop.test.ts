@@ -16,6 +16,8 @@ const ROOT = path.join(__dirname, '..')
 const SERVER = path.join(ROOT, 'dist', 'mcp', 'server.js')
 const CLIENT = path.join(__dirname, 'fixtures', 'mcp', 'interop-client.mjs')
 const PROJECT = path.join(__dirname, 'fixtures', 'rails-app')
+const SKILLS = path.join(ROOT, 'dist', 'skills')
+const FETCH_SKILLS = path.join(ROOT, 'scripts', 'fetch-skills.mjs')
 const execFileAsync = promisify(execFile)
 
 interface CallReport {
@@ -62,6 +64,16 @@ function structured(call: CallReport): unknown {
 }
 
 beforeAll(async () => {
+  // list_skills reads dist/skills, which `pnpm compile` builds and CI runs before the tests. Build it here when it is
+  // missing, so the suite does not depend on an earlier step. RAILSFORGE_REQUIRE_SKILLS makes a failed fetch fail here.
+  if (!fs.existsSync(SKILLS)) {
+    execFileSync(process.execPath, [FETCH_SKILLS], {
+      cwd: ROOT,
+      stdio: 'pipe',
+      timeout: 300_000,
+      env: { ...process.env, RAILSFORGE_REQUIRE_SKILLS: '1' },
+    })
+  }
   // Build the bundle from the current source. A failed build fails the whole suite here, with the compiler's output.
   execFileSync(process.execPath, [requireFrom.resolve('webpack/bin/webpack.js'), '--mode', 'production'], {
     cwd: ROOT,

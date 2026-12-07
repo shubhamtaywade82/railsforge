@@ -10,6 +10,7 @@
 import * as vscode from 'vscode'
 import type { ExternalServerSpec } from './ExternalServerConfig'
 import { EditorPlan, planEditorDefinitions } from './EditorDefinitions'
+import type { HostEnvironment } from './ServerEnvironment'
 
 export const EDITOR_PROVIDER_ID = 'railsforge.external'
 
@@ -26,6 +27,8 @@ export interface EditorProviderDeps {
   roots(): string[]
   isTrusted(): boolean
   hostVersion: string
+  /** The host's PATH and home directory, read when a plan is made, so a changed PATH is seen on the next plan. */
+  host(): HostEnvironment
   log(message: string): void
 }
 
@@ -36,6 +39,7 @@ export function currentEditorPlan(deps: EditorProviderDeps): EditorPlan {
     roots: deps.roots(),
     trusted: deps.isTrusted(),
     hostVersion: deps.hostVersion,
+    host: deps.host(),
   })
 }
 

@@ -38,6 +38,15 @@ server.registerTool(
 )
 
 server.registerTool(
+  'path',
+  { description: 'Returns the PATH the process was started with.', inputSchema: {} },
+  async () => {
+    invoked('path')
+    return { content: [{ type: 'text', text: process.env.PATH ?? 'unset' }] }
+  },
+)
+
+server.registerTool(
   'fail',
   { description: 'Always reports an error.', inputSchema: {} },
   async () => {
