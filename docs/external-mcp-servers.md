@@ -9,7 +9,8 @@ What has been verified, and what has not:
 - **Verified with real processes.** A stdio server started through the MCP SDK client, with the project root as its working directory. Its tools are listed and called, its errors are reported, and its exit is handled (`test/ExternalMcpStdio.test.ts`).
 - **Verified through the gateway.** RailsForge's agent discovers an external tool and calls it. An R3 call runs only with approval for that call. Denied and malformed calls never reach the server. Cancelling an operation stops the running tool and its process. The chat's Stop button, pressed while an external tool runs, is tested end to end with the real view, agent and server process (`test/ChatStopEndToEnd.test.ts`). A crash ends one tool and not the loop. The approval, audit and cancellation claims are checked against the server's own record (`test/ExternalGatewayAcceptance.test.ts`, `test/ExternalCancellation.test.ts`). A static test keeps every external call on this path (`test/GatewayBoundary.test.ts`).
 - **Verified in VS Code.** The configuration rules and the editor path, on VS Code 1.146 and 1.96 (`test-host/suite/editor.host.ts`).
-- **Not yet verified.** A real third-party server, such as `ask-ruby-harness-mcp`. Run the opt-in live check (see below) before relying on one. Also not verified: that Cursor, Claude Code or Copilot connect to RailsForge and call its tools, and that a debugger can be attached and controlled through `debug-mcp`. The chat's Stop button and the approval prompt are tested against a mocked VS Code API, not clicked in a running editor.
+- **Verified with a real Rails tool.** Rails Flow Explorer's `rfe-mcp` (see its example below), started through `ExternalServerManager`, the path the agent uses. Its tools are listed and called, and its answers come back intact.
+- **Not yet verified.** Other real third-party servers, such as `ask-ruby-harness-mcp`. Run the opt-in live check (see below) before relying on one. Also not verified: that Cursor, Claude Code or Copilot connect to RailsForge and call its tools, and that a debugger can be attached and controlled through `debug-mcp`. The chat's Stop button and the approval prompt are tested against a mocked VS Code API, not clicked in a running editor.
 
 `.cursor/mcp.json` is not read by RailsForge. Adding a server there makes it available to Cursor, not to RailsForge's agent. Use `railsForge.mcp.servers` for RailsForge's agent.
 
@@ -83,6 +84,44 @@ The server provides six tools. Offer only the ones you need:
 | `run_command` | Runs arbitrary shell commands. Do not offer it. |
 
 This example comes from the README. It has not been run from RailsForge in this build. To check it in your environment, run the live test in the next section, or use **RailsForge: Test External MCP Servers**.
+
+## Example: rails-flow-explorer
+
+[Rails Flow Explorer](https://github.com/shubhamtaywade82/rails-flow-explorer) provides `rfe-mcp`, a read-only code-intelligence server for Rails. This entry offers its eleven read-only tools and withholds `rfe_refresh_graph`, which rewrites its cache.
+
+Install three things first: Rails Flow Explorer's `scripts/install-mcp.sh` (it deploys `rfe-mcp` to `~/.local/share/rails-flow-explorer/mcp` and links it into `~/.local/bin`), `rails-ai-context` (`gem install rails-ai-context`, verified with 5.39.1), and Node.js 24 or later, which Rails Flow Explorer requires.
+
+```json
+"railsForge.mcp.servers": [
+  {
+    "id": "rails-flow-explorer",
+    "command": "/absolute/path/to/node",
+    "args": ["/home/you/.local/share/rails-flow-explorer/mcp/dist/cli.js"],
+    "env": { "RFE_MCP_TIMEOUT_MS": "45000" },
+    "allowTools": [
+      "rfe_health", "rfe_get_capabilities", "rfe_list_repositories", "rfe_search_feature",
+      "rfe_get_feature_graph", "rfe_get_symbol", "rfe_get_source", "rfe_find_path",
+      "rfe_impact_analysis", "rfe_explain_edge", "rfe_get_changed_impact"
+    ],
+    "toolRisk": {
+      "rfe_health": "R2", "rfe_get_capabilities": "R2", "rfe_list_repositories": "R2", "rfe_search_feature": "R2",
+      "rfe_get_feature_graph": "R2", "rfe_get_symbol": "R2", "rfe_get_source": "R2", "rfe_find_path": "R2",
+      "rfe_impact_analysis": "R2", "rfe_explain_edge": "R2", "rfe_get_changed_impact": "R2"
+    }
+  }
+]
+```
+
+Replace `/absolute/path/to/node` with your Node.js 24 binary (`command -v node`, with Node 24 active). Replace the `args` path with where your install put `cli.js`.
+
+- **Node by absolute path.** `rfe-mcp` starts with `#!/usr/bin/env node`, which takes whichever `node` the editor's PATH finds first, and that may be older than 24. Naming the Node binary avoids this.
+- **Timeout order.** RailsForge stops a call after 60 seconds, and Rails Flow Explorer's own `rails-ai-context` limit defaults to 60 seconds too. At 45 seconds, Rails Flow Explorer returns its own error first. Otherwise RailsForge stops the process, and the server is not retried for 30 seconds.
+- **Risk.** `rails-ai-context` tries to boot the application, which runs the application's code, as `rails runner` does. `R2` therefore means no prompt in a trusted workspace. Change a tool to `R3` to approve each call.
+- **Repository.** Rails Flow Explorer registers the working directory when it contains `config/routes.rb`. Otherwise `rfe_list_repositories` is empty, and the other tools have no repository to answer for.
+- **PATH.** RailsForge appends the Ruby bin directories (see Rules). If `rails-ai-context` is somewhere else, set `env.PATH` to a PATH that includes it. The editor path below does not get those directories.
+- **Keep `exposeToEditor` unset.** The editor path applies no `allowTools`, and RailsForge does not audit it.
+
+Verified on Linux with Node.js 24.22.3, `rfe-mcp` 0.1.0 (Rails Flow Explorer commit `3f6570c`, run from its build output) and `rails-ai-context` 5.39.1. The server started in the project root and offered the eleven tools. `rfe_health` returned `ok` with `rails-ai-context` reachable, and a feature search returned evidence-backed matches. With a PATH of `/usr/bin:/bin`, `rails-ai-context` was found only through the Ruby bin directories described above.
 
 ## Live check (opt-in)
 
