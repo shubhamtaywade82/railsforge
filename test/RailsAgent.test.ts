@@ -1,7 +1,7 @@
 import { spawnSync } from 'child_process'
 import { z } from 'zod'
 import { existsSync } from 'fs'
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { RailsAgent } from '../src/agent/RailsAgent'
 import { SchemaIndexer } from '../src/rails/SchemaIndexer'
 import { RoutesIndexer } from '../src/rails/RoutesIndexer'
@@ -20,8 +20,20 @@ const ANTHROPIC_CASSETTE = 'rails-agent-anthropic-message'
 const hasAnthropicCassette = existsSync(cassettePath(ANTHROPIC_CASSETTE))
 
 describe('RailsAgent provider dispatch', () => {
+  // The Ollama SDK falls back to OLLAMA_API_KEY when no key is passed, so a key set on the
+  // developer's machine would add an Authorization header. Clear it for each test.
+  let savedOllamaKey: string | undefined
+  beforeEach(() => {
+    savedOllamaKey = process.env.OLLAMA_API_KEY
+    delete process.env.OLLAMA_API_KEY
+  })
   afterEach(() => {
     vi.unstubAllGlobals()
+    if (savedOllamaKey === undefined) {
+      delete process.env.OLLAMA_API_KEY
+    } else {
+      process.env.OLLAMA_API_KEY = savedOllamaKey
+    }
   })
 
   it('calls Ollama via @nemesis-oss/ollama-sdk by default, with no Authorization header, and parses a real recorded response', async () => {
