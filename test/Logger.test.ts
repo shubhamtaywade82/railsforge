@@ -86,10 +86,13 @@ describe('Logger', () => {
     Logger.info('File line one')
     Logger.warn('File line two')
 
-    await new Promise(resolve => setTimeout(resolve, 100))
-    const content = fs.readFileSync(file, 'utf8')
-    expect(content).toContain('[INFO] File line one')
-    expect(content).toContain('[WARN] File line two')
+    // The file write is queued asynchronously. Wait for its content instead of a fixed
+    // delay, which fails whenever the write is slower than the delay (seen on Windows CI).
+    await vi.waitFor(() => {
+      const content = fs.readFileSync(file, 'utf8')
+      expect(content).toContain('[INFO] File line one')
+      expect(content).toContain('[WARN] File line two')
+    }, { timeout: 5_000 })
 
     Logger.setLogFile(undefined)
     fs.rmSync(dir, { recursive: true, force: true })
