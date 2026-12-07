@@ -55,6 +55,7 @@ An entry with any problem is left out and reported in the test command. An unkno
 - **Project root.** Each server starts with the project root as its working directory. In a multi-root workspace, each project gets its own process.
 - **Started on demand.** A server starts the first time the agent may use one, not at activation. A server that fails or exits is not retried for 30 seconds. Connecting and listing time out after 15 seconds; a single call times out after 60 seconds.
 - **Clean environment.** The process gets the usual system variables plus only your `env` values, not the extension host's full environment.
+- **Ruby bin directories on PATH.** A VS Code started from the desktop often has no `~/.local/bin`, `~/.rbenv/shims` or `/usr/local/bin` on its PATH, so a server cannot start a tool such as `rails-ai-context` by name. Those directories are appended after the host's PATH, never put first, so a system tool of the same name still wins. A PATH you set in `env` replaces this. Windows is not changed.
 - **Audited.** Every call RailsForge's own agent makes is written to `.railsforge/mcp/audit.jsonl` with the tool name, its risk, whether it was approved, and the **argument names**, never the values. The editor path below is not audited by RailsForge.
 - **Output.** Only text content reaches the agent. Images and other content are named as omitted. Long results are clipped as the agent's other tools are.
 

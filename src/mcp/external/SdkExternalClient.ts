@@ -3,8 +3,9 @@
  *
  * The SDK is loaded on first use, not at activation: a window that never starts an external server pays nothing for
  * it. The process is started with the project root as its working directory, and with the default environment
- * (PATH, HOME and similar) plus only the variables the user configured. The extension host's full environment is not
- * passed on. Server stderr goes to the debug log, one clipped line at a time.
+ * (PATH, HOME and similar) plus the variables the user configured. The PATH also gets the user's Ruby bin directories
+ * (ServerEnvironment.ts). The extension host's full environment is not passed on. Server stderr goes to the debug log,
+ * one clipped line at a time.
  *
  * The SDK surface is described here by the few members this code calls, rather than by the SDK's own declarations.
  * The package ships separate CJS and ESM declarations, and this keeps the adapter independent of them.
@@ -12,9 +13,11 @@
  * vscode-free.
  */
 
+import * as os from 'os'
 import { ExternalCallError } from './ExternalServerManager'
 import type { ExternalClient, ExternalServerManagerDeps, ExternalTransport, TransportLaunch } from './ExternalServerManager'
 import type { RemoteToolDescriptor } from './ExternalTools'
+import { serverEnvironment } from './ServerEnvironment'
 
 /** Reported to servers as the client name. It identifies the client only; it is not the extension version. */
 const CLIENT_INFO = { name: 'railsforge', version: '1.0.0' }
@@ -73,7 +76,12 @@ export function sdkExternalClientFactory(options: SdkFactoryOptions = {}): Pick<
         command: launch.command,
         args: [...launch.args],
         cwd: launch.cwd,
-        env: { ...modules.defaultEnvironment(), ...launch.env },
+        env: serverEnvironment({
+          base: modules.defaultEnvironment(),
+          configured: launch.env,
+          home: os.homedir(),
+          platform: process.platform,
+        }),
         stderr: 'pipe',
       })
       const stderr = transport.stderr
