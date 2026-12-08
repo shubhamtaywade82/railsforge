@@ -2600,7 +2600,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@nemesis-oss/ollama-sdk": "^1.26.0",
+    "@nemesis-oss/ollama-sdk": "^1.27.3",
     "better-sqlite3": "^13.2.0",
     "js-yaml": "^5.5.0",
     "tree-sitter": "^0.21.1",
