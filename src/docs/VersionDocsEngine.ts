@@ -59,10 +59,77 @@ export class VersionDocsEngine implements vscode.HoverProvider {
         guideUrl: 'https://api.rubyonrails.org/classes/Module.html#method-i-delegate',
         example: 'delegate :street, :city, to: :address, prefix: true',
       },
+      {
+        keyword: 'has_one',
+        title: 'ActiveRecord Association: has_one',
+        summary: 'Declares a one-to-one association where the foreign key lives on the target model.',
+        guideUrl: 'https://guides.rubyonrails.org/association_basics.html#the-has-one-association',
+        example: 'has_one :profile, dependent: :destroy',
+      },
+      {
+        keyword: 'validates',
+        title: 'ActiveModel Validation: validates',
+        summary: 'Declares declarative validations for attributes (presence, length, uniqueness, format, comparison).',
+        guideUrl: 'https://guides.rubyonrails.org/active_record_validations.html',
+        example: 'validates :email, presence: true, uniqueness: true',
+      },
+      {
+        keyword: 'scope',
+        title: 'ActiveRecord Query Scope: scope',
+        summary: 'Defines a reusable, chainable ActiveRecord::Relation query class method on a model.',
+        guideUrl: 'https://guides.rubyonrails.org/active_record_querying.html#scopes',
+        example: 'scope :recent, -> { order(created_at: :desc) }',
+      },
+      {
+        keyword: 'normalizes',
+        title: 'ActiveRecord Attribute Normalization: normalizes',
+        railsVersionMin: 7.1,
+        summary: 'Normalizes attribute values on assignment and query conditions (Rails 7.1+).',
+        guideUrl: 'https://api.rubyonrails.org/classes/ActiveRecord/Normalization/ClassMethods.html#method-i-normalizes',
+        example: 'normalizes :email, with: ->(email) { email.strip.downcase }',
+      },
+      {
+        keyword: 'generates_token_for',
+        title: 'ActiveRecord Signed Purpose Tokens: generates_token_for',
+        railsVersionMin: 7.1,
+        summary: 'Generates and verifies expiring, purpose-scoped tokens bound to model state (Rails 7.1+).',
+        guideUrl: 'https://api.rubyonrails.org/classes/ActiveRecord/TokenFor/ClassMethods.html#method-i-generates_token_for',
+        example: 'generates_token_for :password_reset, expires_in: 15.minutes',
+      },
+      {
+        keyword: 'broadcasts_to',
+        title: 'Turbo Streams Model Broadcasts: broadcasts_to',
+        railsVersionMin: 7,
+        summary: 'Broadcasts create/update/destroy Turbo Stream updates automatically over Action Cable / Solid Cable.',
+        guideUrl: 'https://api.rubyonrails.org/classes/Turbo/Broadcastable/ClassMethods.html',
+        example: 'broadcasts_to ->(message) { [message.room, :messages] }',
+      },
+      {
+        keyword: 'turbo_frame_tag',
+        title: 'Hotwire Turbo Frame Helper: turbo_frame_tag',
+        railsVersionMin: 7,
+        summary: 'Renders a `<turbo-frame>` element scoping navigation and form submissions to a page fragment.',
+        guideUrl: 'https://turbo.hotwired.dev/handbook/frames',
+        example: '<%= turbo_frame_tag dom_id(@post) do %>...<% end %>',
+      },
+      {
+        keyword: 'perform_later',
+        title: 'ActiveJob Asynchronous Enqueue: perform_later',
+        summary: 'Enqueues a background job onto the configured queue adapter (such as Solid Queue in Rails 8).',
+        guideUrl: 'https://guides.rubyonrails.org/active_job_basics.html',
+        example: 'SendDigestJob.perform_later(user.id)',
+      },
+      {
+        keyword: 'Current',
+        title: 'ActiveSupport::CurrentAttributes',
+        summary: 'Provides thread- and fiber-isolated per-request attributes reset automatically around requests and jobs.',
+        guideUrl: 'https://api.rubyonrails.org/classes/ActiveSupport/CurrentAttributes.html',
+        example: 'class Current < ActiveSupport::CurrentAttributes; attribute :user; end',
+      },
     ]
 
     for (const e of entries) {
-      this.docs.set(e.keyword, e)
+      this.docs.set(e.keyword.toLowerCase(), e)
     }
   }
 
@@ -74,7 +141,7 @@ export class VersionDocsEngine implements vscode.HoverProvider {
     if (!range) {return null}
 
     const word = document.getText(range)
-    const entry = this.docs.get(word)
+    const entry = this.docs.get(word.toLowerCase())
     if (!entry) {return null}
 
     const md = new vscode.MarkdownString()
@@ -84,7 +151,9 @@ export class VersionDocsEngine implements vscode.HoverProvider {
     if (entry.example) {
       md.appendMarkdown(`\`\`\`ruby\n${entry.example}\n\`\`\`\n\n`)
     }
-    md.appendMarkdown(`[📚 Official Guide](${entry.guideUrl}) | [💎 Ruby Style Guide](https://rubystyle.guide/)`)
+    md.appendMarkdown(
+      `[📚 Official Guide](${entry.guideUrl}) | [🧭 Reference Apps](https://rubyonrails.org/docs/reference-apps) | [💎 Ruby Style Guide](https://rubystyle.guide/)`,
+    )
 
     return new vscode.Hover(md, range)
   }

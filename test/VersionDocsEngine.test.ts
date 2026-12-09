@@ -97,4 +97,14 @@ describe('VersionDocsEngine provideHover', () => {
     const value = (md as any).value as string
     expect(value).toContain('Hotwire Turbo Stream Action')
   })
+
+  it('supports Rails 7/8 and CurrentAttributes hover lookups with Reference Apps link', () => {
+    for (const keyword of ['normalizes', 'generates_token_for', 'broadcasts_to', 'perform_later', 'Current']) {
+      const doc = makeDocWithWord(keyword, 2)
+      const result = engine.provideHover(doc, new Position(0, 2))
+      expect(result).not.toBeNull()
+      const value = ((result!.contents as unknown as MarkdownString) as any).value as string
+      expect(value).toContain('https://rubyonrails.org/docs/reference-apps')
+    }
+  })
 })
