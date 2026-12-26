@@ -9,6 +9,22 @@ import * as os from 'os'
 import * as path from 'path'
 import { execFileAsync } from './util/ProjectProcess'
 
+const startupTimers = new Set<ReturnType<typeof setTimeout>>()
+
+function scheduleStartup(context: vscode.ExtensionContext, fn: () => void, delayMs: number): void {
+  const timer = setTimeout(() => {
+    startupTimers.delete(timer)
+    fn()
+  }, delayMs)
+  startupTimers.add(timer)
+  context.subscriptions.push({
+    dispose: () => {
+      clearTimeout(timer)
+      startupTimers.delete(timer)
+    },
+  })
+}
+
 import { SchemaIndexer } from './rails/SchemaIndexer'
 import { RoutesIndexer } from './rails/RoutesIndexer'
 import { RouteHelperCompletionProvider } from './rails/RouteHelperCompletionProvider'
@@ -322,7 +338,7 @@ export function activate(context: vscode.ExtensionContext): RailsForgeTestApi {
   const rbsIndexFor = (uri: vscode.Uri): RBSIndex => rbsIndexes.get(workspaceRootFor(uri) ?? activeProject.root)
   if (workspaceRoot) {
     // Deferred: RBS sig directory walk uses sync I/O; yield to event loop first.
-    setTimeout(() => rbsIndexes.get(workspaceRoot), 800)
+    scheduleStartup(context, () => rbsIndexes.get(workspaceRoot), 800)
   }
   const steepProvider = new SteepProvider()
   const steepDiagnostics = vscode.languages.createDiagnosticCollection('steep')
@@ -513,14 +529,14 @@ export function activate(context: vscode.ExtensionContext): RailsForgeTestApi {
     })
 
     // Stage 2 (500ms): Secondary indices — stimulus controllers, factories.
-    setTimeout(() => {
+    scheduleStartup(context, () => {
       loadStimulusControllers(workspaceRoot, stimulusIndexer)
       factoryBotResolver.indexFactories(workspaceRoot)
     }, 500)
 
     // Stage 3 (2s): Heavy workspace-wide scanning — pattern/spec/turbo indexing.
     // Each uses async file I/O internally so they don't block the event loop.
-    setTimeout(() => {
+    scheduleStartup(context, () => {
       void loadProjectPatterns(projectPatternIndexer, patternCodeLensProvider, dependencyGraph, dependencyDiagnostics, relatedCodeLensProvider, semanticSearchIndex)
       void loadSpecFiles(relatedFilesIndex, relatedCodeLensProvider)
       void loadTurboFrames(turboFrameNavigator)
@@ -3229,10 +3245,13 @@ function registerAgentIntegrations(context: vscode.ExtensionContext): void {
   if (typeof lm?.registerMcpServerDefinitionProvider === 'function' && McpStdio && fs.existsSync(serverPath)) {
     const changed = new vscode.EventEmitter<void>()
     context.subscriptions.push(changed, onConfigChanged(() => changed.fire()))
+    if (typeof vscode.workspace.onDidGrantWorkspaceTrust === 'function') {
+      context.subscriptions.push(vscode.workspace.onDidGrantWorkspaceTrust(() => changed.fire()))
+    }
     const provider = {
       onDidChangeMcpServerDefinitions: changed.event,
       provideMcpServerDefinitions: () => {
-        if (!readConfig().mcpEnabled) {return []}
+        if (!vscode.workspace.isTrusted || !readConfig().mcpEnabled) {return []}
         // One server per workspace root: each reads its own schema/routes/index.
         return workspaceRoots().map(root => new McpStdio(
           `RailsForge (${path.basename(root)})`,
@@ -3482,5 +3501,8 @@ async function navigateToView(mvc: MVCNavigator): Promise<void> {
 }
 
 export function deactivate(): void {
-  // Clean up
+  for (const timer of startupTimers) {
+    clearTimeout(timer)
+  }
+  startupTimers.clear()
 }

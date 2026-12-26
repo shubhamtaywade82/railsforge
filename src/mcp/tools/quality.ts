@@ -223,7 +223,7 @@ export const QUALITY_TOOLS: readonly ToolDefinition[] = [
       const root = ctx.workspaceRoot
       const isStandard = !fs.existsSync(path.join(root, '.rubocop.yml')) && fs.existsSync(path.join(root, '.standard.yml'))
       const tool = isStandard ? 'standardrb' : 'rubocop'
-      const args = ['--format', 'json', ...(autocorrect ? ['-a'] : []), filePath]
+      const args = ['--format', 'json', ...(autocorrect ? ['-a'] : []), '--', filePath]
 
       const result = await execRubyTool(root, tool, args)
       if (result.exitCode === 127) {return json({ error: result.stderr })}
