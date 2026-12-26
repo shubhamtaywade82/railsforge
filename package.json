@@ -1765,7 +1765,7 @@
         "displayName": "Get APIDock method notes",
         "toolReferenceName": "get_method_notes",
         "canBeReferencedInPrompt": true,
-        "modelDescription": "Fetches apidock.com's community notes and doc summary for a Ruby/Rails/RSpec method — call this before generating code that uses an unfamiliar method, to ground it in real-world gotchas (skipped validations/callbacks, deprecated behavior, surprising defaults) that official docs often miss. This is APIDock only (community notes); for the official signature/description of a Ruby core or Rails framework method, prefer get_offline_docs instead — it's instant (no network call) when the docset is cached.",
+        "modelDescription": "Fetches apidock.com's community notes and doc summary for a Ruby/Rails/RSpec method (outbound HTTPS request to apidock.com) — call this before generating code that uses an unfamiliar method, to ground it in real-world gotchas (skipped validations/callbacks, deprecated behavior, surprising defaults) that official docs often miss. This is APIDock only (community notes); for the official signature/description of a Ruby core or Rails framework method, prefer get_offline_docs instead — it's instant (no network call) when the docset is cached.",
         "userDescription": "Get APIDock method notes",
         "tags": [
           "rails",
@@ -1796,7 +1796,7 @@
         "displayName": "Get gem documentation (rubydoc.info)",
         "toolReferenceName": "get_gem_documentation",
         "canBeReferencedInPrompt": true,
-        "modelDescription": "Fetches YARD documentation (signature, description, params, return type) for a class/method in one of this project's dependency gems, at the exact version locked in Gemfile.lock — use this before generating code that calls into a gem (Pundit, Sidekiq, dry-rb, etc.) whose API isn't in RailsForge's own indexed patterns.",
+        "modelDescription": "Fetches YARD documentation (signature, description, params, return type) for a class/method in one of this project's dependency gems, at the exact version locked in Gemfile.lock (outbound HTTPS request to rubydoc.info) — use this before generating code that calls into a gem (Pundit, Sidekiq, dry-rb, etc.) whose API isn't in RailsForge's own indexed patterns.",
         "userDescription": "Get gem documentation (rubydoc.info)",
         "tags": [
           "rails",

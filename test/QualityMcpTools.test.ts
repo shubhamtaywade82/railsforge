@@ -108,13 +108,16 @@ describe('Quality MCP tools', () => {
       const binDir = path.join(root, 'bin')
       fs.mkdirSync(binDir, { recursive: true })
       const rubocopStub = path.join(binDir, 'rubocop')
+      const argsLog = path.join(root, 'rubocop-args.txt')
       fs.writeFileSync(
         rubocopStub,
-        '#!/bin/sh\ncat << \'EOF\'\n{\n  "files": [\n    {\n      "path": "app/models/order.rb",\n      "offenses": [\n        {\n          "severity": "convention",\n          "message": "Prefer single-quotes",\n          "cop_name": "Style/StringLiterals",\n          "corrected": false,\n          "correctable": true,\n          "location": { "start_line": 2, "start_column": 3 }\n        }\n      ]\n    }\n  ],\n  "summary": { "offense_count": 1 }\n}\nEOF\nexit 1\n',
+        `#!/bin/sh\nprintf '%s\\n' "$@" > "${argsLog}"\ncat << 'EOF'\n{\n  "files": [\n    {\n      "path": "app/models/order.rb",\n      "offenses": [\n        {\n          "severity": "convention",\n          "message": "Prefer single-quotes",\n          "cop_name": "Style/StringLiterals",\n          "corrected": false,\n          "correctable": true,\n          "location": { "start_line": 2, "start_column": 3 }\n        }\n      ]\n    }\n  ],\n  "summary": { "offense_count": 1 }\n}\nEOF\nexit 1\n`,
       )
       fs.chmodSync(rubocopStub, 0o755)
 
       const raw = await run('ruby_run_linter', { path: 'app/models/order.rb' })
+      const recorded = fs.readFileSync(argsLog, 'utf8').trim().split('\n')
+      expect(recorded.slice(-2)).toEqual(['--', 'app/models/order.rb'])
       const res = JSON.parse(raw) as {
         tool: string
         status: string

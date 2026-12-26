@@ -189,7 +189,7 @@ export const RAILSFORGE_TOOLS: readonly ToolDefinition[] = [
     name: 'get_method_notes',
     risk: 'R0',
     title: 'Get APIDock method notes',
-    description: 'Fetches apidock.com\'s community notes and doc summary for a Ruby/Rails/RSpec method — call this before generating code that uses an unfamiliar method, to ground it in real-world gotchas (skipped validations/callbacks, deprecated behavior, surprising defaults) that official docs often miss. This is APIDock only (community notes); for the official signature/description of a Ruby core or Rails framework method, prefer get_offline_docs instead — it\'s instant (no network call) when the docset is cached.',
+    description: 'Fetches apidock.com\'s community notes and doc summary for a Ruby/Rails/RSpec method (outbound HTTPS request to apidock.com) — call this before generating code that uses an unfamiliar method, to ground it in real-world gotchas (skipped validations/callbacks, deprecated behavior, surprising defaults) that official docs often miss. This is APIDock only (community notes); for the official signature/description of a Ruby core or Rails framework method, prefer get_offline_docs instead — it\'s instant (no network call) when the docset is cached.',
     inputSchema: {
       method_name: z.string().describe('Method name, e.g. "update_attribute"'),
       class_name: z.string().describe('Class or module name, e.g. "ActiveRecord::Base"'),
@@ -210,7 +210,7 @@ export const RAILSFORGE_TOOLS: readonly ToolDefinition[] = [
     name: 'get_gem_documentation',
     risk: 'R0',
     title: 'Get gem documentation (rubydoc.info)',
-    description: 'Fetches YARD documentation (signature, description, params, return type) for a class/method in one of this project\'s dependency gems, at the exact version locked in Gemfile.lock — use this before generating code that calls into a gem (Pundit, Sidekiq, dry-rb, etc.) whose API isn\'t in RailsForge\'s own indexed patterns.',
+    description: 'Fetches YARD documentation (signature, description, params, return type) for a class/method in one of this project\'s dependency gems, at the exact version locked in Gemfile.lock (outbound HTTPS request to rubydoc.info) — use this before generating code that calls into a gem (Pundit, Sidekiq, dry-rb, etc.) whose API isn\'t in RailsForge\'s own indexed patterns.',
     inputSchema: {
       gem_name: z.string().optional().describe('Gem name as it appears in Gemfile.lock, e.g. "pundit". Omitted: resolved from class_name\'s top-level namespace.'),
       class_name: z.string().describe('Class or module name, e.g. "Pundit" or "Sidekiq::Client"'),

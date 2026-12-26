@@ -2,7 +2,7 @@
  * McpCapabilityPolicy - decides whether one tool invocation may run, from the risk level the tool declares.
  *
  * Risk levels (RailsForge MCP specification, section 10):
- *   R0  static reads: AST, schema, routes, documentation, the persistent index
+ *   R0  static reads: AST, schema, routes, documentation (incl. read-only outbound HTTPS docs lookups), the persistent index
  *   R1  reads of cached data, such as the runtime snapshot; no execution
  *   R2  runs project-controlled code: rake, bundle exec, RuboCop, test runners
  *   R3  boots the application or attaches to a process; runs only with approval for that one call (see ToolInvocation).
